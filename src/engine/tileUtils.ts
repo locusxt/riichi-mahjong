@@ -257,6 +257,46 @@ export function computeTenpaiWaits(
   });
 }
 
+/** 根据宝牌指示牌计算对应的宝牌（标准化编码，如 m9 -> m1, z4 -> z1, z7 -> z5） */
+export function getDoraFromIndicator(indicator: string): string | null {
+  if (!indicator || indicator === '_' || indicator.length < 2) return null;
+  const s = indicator[0];
+  const rawN = indicator[1] === '0' ? 5 : Number(indicator[1]);
+  if (Number.isNaN(rawN)) return null;
+
+  if (s === 'm' || s === 'p' || s === 's') {
+    const next = rawN === 9 ? 1 : rawN + 1;
+    return `${s}${next}`;
+  }
+  if (s === 'z') {
+    if (rawN >= 1 && rawN <= 4) {
+      return `z${rawN === 4 ? 1 : rawN + 1}`;
+    }
+    if (rawN >= 5 && rawN <= 7) {
+      return `z${rawN === 7 ? 5 : rawN + 1}`;
+    }
+  }
+  return null;
+}
+
+/** 根据宝牌指示牌列表生成宝牌集合 */
+export function buildDoraSet(baopai: string[]): Set<string> {
+  const set = new Set<string>();
+  for (const ind of baopai) {
+    const dora = getDoraFromIndicator(ind);
+    if (dora) set.add(dora);
+  }
+  return set;
+}
+
+/** 判断一张牌是否为宝牌（含赤宝牌） */
+export function isDoraTile(code: string, doraSet?: Set<string>): boolean {
+  if (!code || code === '_') return false;
+  if (code[1] === '0') return true; // 赤宝牌本身就是宝牌
+  if (!doraSet || doraSet.size === 0) return false;
+  return doraSet.has(normalizeTile(code));
+}
+
 /** 格式化牌编码为中文可读名（例如 m1 -> 一万, z7 -> 中） */
 export function tileToLabel(p: string): string {
   if (!p || p === '_') return '牌背';

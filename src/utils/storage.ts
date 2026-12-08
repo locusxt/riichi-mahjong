@@ -7,6 +7,8 @@ export interface GameSettings {
   aiDelayMs: number;
   /** 是否显示听牌与剩余枚数提示 */
   showTenpaiHint: boolean;
+  /** 是否显示当前向听数（默认关闭） */
+  showShanten: boolean;
   /** 立直后是否自动摸切 (遇到自摸/暗杠仍会暂停) */
   autoRiichiDiscard: boolean;
 }
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   akaDora: true,
   aiDelayMs: 400,
   showTenpaiHint: true,
+  showShanten: false,
   autoRiichiDiscard: false,
 };
 

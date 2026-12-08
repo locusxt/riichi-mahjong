@@ -58,3 +58,45 @@
 .tile-latest {
   animation: pulse-border 1.2s ease-in-out infinite;
 }
+
+@keyframes dora-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  45%, 100% {
+    transform: translateX(180%) skewX(-22deg);
+  }
+}
+
+.dora-tile-ring {
+  box-shadow:
+    0 0 0 1.5px rgba(251, 191, 36, 0.95),
+    0 0 8px rgba(245, 158, 11, 0.65);
+}
+
+.dora-shimmer {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dora-shimmer::after {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(254, 240, 138, 0.15) 25%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(251, 191, 36, 0.25) 75%,
+    transparent 100%
+  );
+  animation: dora-sweep 2.4s ease-in-out infinite;
+}
+

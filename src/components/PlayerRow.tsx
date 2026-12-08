@@ -1,10 +1,12 @@
 import React from 'react';
 import { Tile } from './Tile';
 import { WIND_LABELS } from '../utils/yakuNames';
+import { isDoraTile } from '../engine/tileUtils';
 import type { MeldView, PlayerView } from '../engine/types';
 
 interface PlayerRowProps {
   player: PlayerView;
+  doraSet?: Set<string>;
   /** 自家相关交互（仅 isHuman === true 时生效） */
   selectedIndex?: number | null;
   canDiscardSet?: Set<string>;
@@ -12,6 +14,7 @@ interface PlayerRowProps {
   riichiMode?: boolean;
   isInteractiveTurn?: boolean;
   humanXiangting?: number;
+  showShanten?: boolean;
   isFuriten?: boolean;
   onTileTap?: (tileCode: string, slotIndex: number, isDrawnSlot: boolean) => void;
   onClearSelection?: () => void;
@@ -24,10 +27,14 @@ const BADGE_STYLES = {
   emerald: 'bg-emerald-500 text-stone-950 border-emerald-300',
 };
 
-const MeldGroup: React.FC<{ melds: MeldView[]; size: 'xs' | 'sm' }> = ({ melds, size }) => {
+const MeldGroup: React.FC<{ melds: MeldView[]; size: 'xs' | 'sm'; doraSet?: Set<string> }> = ({
+  melds,
+  size,
+  doraSet,
+}) => {
   if (melds.length === 0) return null;
   return (
-    <div className="flex items-end gap-1.5 shrink-0">
+    <div className="flex items-end gap-1 shrink-0">
       {melds.map((meld, mIdx) => (
         <div
           key={`${meld.raw}-${mIdx}`}
@@ -40,6 +47,7 @@ const MeldGroup: React.FC<{ melds: MeldView[]; size: 'xs' | 'sm' }> = ({ melds, 
                   code={t.addedTile}
                   size={size}
                   rotated
+                  isDora={isDoraTile(t.addedTile, doraSet)}
                   className="-mb-1"
                 />
               )}
@@ -47,6 +55,7 @@ const MeldGroup: React.FC<{ melds: MeldView[]; size: 'xs' | 'sm' }> = ({ melds, 
                 code={t.faceDown ? '_' : t.tile}
                 size={size}
                 rotated={t.rotated}
+                isDora={!t.faceDown && isDoraTile(t.tile, doraSet)}
               />
             </div>
           ))}
@@ -58,12 +67,14 @@ const MeldGroup: React.FC<{ melds: MeldView[]; size: 'xs' | 'sm' }> = ({ melds, 
 
 export const PlayerRow: React.FC<PlayerRowProps> = ({
   player,
+  doraSet,
   selectedIndex = null,
   canDiscardSet,
   canRiichiSet,
   riichiMode = false,
   isInteractiveTurn = false,
   humanXiangting,
+  showShanten = false,
   isFuriten = false,
   onTileTap,
   onClearSelection,
@@ -72,7 +83,7 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
   const visibleDiscards = player.discards.filter((d) => !d.isClaimed);
 
   const shantenText =
-    humanXiangting === undefined
+    !showShanten || humanXiangting === undefined
       ? null
       : humanXiangting <= 0
         ? '听牌'
@@ -139,12 +150,12 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
         </div>
 
         {/* 副露区靠右展示 */}
-        <MeldGroup melds={player.melds} size="xs" />
+        <MeldGroup melds={player.melds} size="xs" doraSet={doraSet} />
       </div>
 
-      {/* 2. 牌河区 (Discards) */}
+      {/* 2. 牌河区 (Discards) — 放大牌河尺寸提升竖屏可读性 */}
       <div className="flex-1 min-h-0 flex items-center overflow-hidden py-0.5">
-        <div className="flex flex-wrap content-center items-end gap-[2px] w-full">
+        <div className="flex flex-wrap content-center items-end gap-[2.5px] w-full">
           {visibleDiscards.length === 0 ? (
             <span className="text-[10px] text-emerald-200/30 pl-0.5">暂无舍牌</span>
           ) : (
@@ -152,10 +163,11 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
               <Tile
                 key={`${d.tile}-${idx}`}
                 code={d.tile}
-                size={player.isHuman ? 'xs' : 'sm'}
+                size={player.isHuman ? 'discardSelf' : 'discard'}
                 rotated={d.isRiichi}
                 dimmed={d.isTsumogiri}
                 latest={d.isLatest}
+                isDora={isDoraTile(d.tile, doraSet)}
               />
             ))
           )}
@@ -165,7 +177,7 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
       {/* 3. 手牌区 */}
       {player.isHuman ? (
         <div
-          className="shrink-0 pt-1.5 pb-0.5 flex items-end justify-center gap-[2px] w-full"
+          className="shrink-0 pt-1 pb-0.5 flex items-end justify-center gap-[2px] w-full"
           onClick={(e) => e.stopPropagation()}
         >
           {player.handTiles.map((code, idx) => {
@@ -178,12 +190,13 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
               !riichiMode && isInteractiveTurn && Boolean(canRiichiSet?.has(code));
 
             return (
-              <div key={`h-${idx}`} className="flex-1 max-w-[36px] flex justify-center">
+              <div key={`h-${idx}`} className="flex-1 max-w-[38px] flex justify-center">
                 <Tile
                   code={code}
                   size="hand"
                   selected={selectedIndex === idx}
                   dimmed={isInteractiveTurn && !allowed}
+                  isDora={isDoraTile(code, doraSet)}
                   riichiCandidate={isRiichiCandidate}
                   disabled={!allowed}
                   onClick={() => onTileTap?.(code, idx, false)}
@@ -193,7 +206,7 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
           })}
 
           {player.drawnTile && (
-            <div className="flex-1 max-w-[36px] flex justify-center ml-1.5">
+            <div className="flex-1 max-w-[38px] flex justify-center ml-1.5">
               {(() => {
                 const code = player.drawnTile;
                 const drawnSlotIdx = player.handTiles.length;
@@ -213,6 +226,7 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
                     size="hand"
                     selected={selectedIndex === drawnSlotIdx}
                     dimmed={isInteractiveTurn && !allowed}
+                    isDora={isDoraTile(code, doraSet)}
                     riichiCandidate={isRiichiCandidate}
                     disabled={!allowed}
                     onClick={() => onTileTap?.(code, drawnSlotIdx, true)}
@@ -223,14 +237,23 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
           )}
         </div>
       ) : (
-        /* 对手手牌：紧凑排布 */
+        /* 对手手牌：超紧凑条状排布，把更多空间留给牌河 */
         <div className="shrink-0 flex items-center gap-[1.5px] pt-0.5 overflow-hidden">
           {player.handTiles.map((code, idx) => (
-            <Tile key={`oh-${idx}`} code={code} size="xs" />
+            <Tile
+              key={`oh-${idx}`}
+              code={code}
+              size="xxs"
+              isDora={isDoraTile(code, doraSet)}
+            />
           ))}
           {player.drawnTile && (
             <div className="ml-1">
-              <Tile code={player.drawnTile} size="xs" />
+              <Tile
+                code={player.drawnTile}
+                size="xxs"
+                isDora={isDoraTile(player.drawnTile, doraSet)}
+              />
             </div>
           )}
         </div>

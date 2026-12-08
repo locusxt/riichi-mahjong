@@ -1,6 +1,7 @@
 import React from 'react';
 import { Tile } from './Tile';
 import type { GameEndView, MeldView, RoundEndView } from '../engine/types';
+import { buildDoraSet, isDoraTile } from '../engine/tileUtils';
 import { getScoreTierLabel, WIND_LABELS } from '../utils/yakuNames';
 
 interface RoundModalProps {
@@ -12,14 +13,20 @@ interface RoundModalProps {
 
 const PLAYER_NAMES = ['自家', '下家', '对家', '上家'];
 
-const MiniMelds: React.FC<{ melds: MeldView[] }> = ({ melds }) => {
+const MiniMelds: React.FC<{ melds: MeldView[]; doraSet?: Set<string> }> = ({ melds, doraSet }) => {
   if (melds.length === 0) return null;
   return (
     <div className="flex items-end gap-1 ml-1">
       {melds.map((m, idx) => (
         <div key={idx} className="flex items-end gap-[1px] bg-black/25 px-1 py-0.5 rounded">
           {m.tiles.map((t, i) => (
-            <Tile key={i} code={t.faceDown ? '_' : t.tile} size="xs" rotated={t.rotated} />
+            <Tile
+              key={i}
+              code={t.faceDown ? '_' : t.tile}
+              size="xs"
+              rotated={t.rotated}
+              isDora={!t.faceDown && isDoraTile(t.tile, doraSet)}
+            />
           ))}
         </div>
       ))}
@@ -99,6 +106,7 @@ export const RoundModal: React.FC<RoundModalProps> = ({
   if (roundEnd.type === 'hule' && roundEnd.hules && roundEnd.hules.length > 0) {
     const h = roundEnd.hules[0];
     const tier = getScoreTierLabel(h.fanshu, h.fu, h.damanguan);
+    const doraSet = buildDoraSet([...h.baopai, ...h.fubaopai]);
 
     return (
       <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
@@ -124,14 +132,14 @@ export const RoundModal: React.FC<RoundModalProps> = ({
           {/* 和牌手牌 */}
           <div className="bg-black/25 rounded-xl p-2 mb-2.5 flex flex-wrap items-end justify-center gap-[2px]">
             {h.handTiles.map((code, idx) => (
-              <Tile key={idx} code={code} size="sm" />
+              <Tile key={idx} code={code} size="sm" isDora={isDoraTile(code, doraSet)} />
             ))}
             {h.winTile && (
               <div className="ml-1.5">
-                <Tile code={h.winTile} size="sm" latest />
+                <Tile code={h.winTile} size="sm" latest isDora={isDoraTile(h.winTile, doraSet)} />
               </div>
             )}
-            <MiniMelds melds={h.melds} />
+            <MiniMelds melds={h.melds} doraSet={doraSet} />
           </div>
 
           {/* 宝牌 / 里宝牌 */}

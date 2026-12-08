@@ -109,6 +109,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </label>
 
           <label className="flex items-center justify-between bg-black/20 px-3 py-2 rounded-xl cursor-pointer">
+            <span>显示当前向听数</span>
+            <input
+              type="checkbox"
+              checked={settings.showShanten}
+              onChange={(e) => onChange({ ...settings, showShanten: e.target.checked }, false)}
+              className="accent-amber-400 w-4 h-4"
+            />
+          </label>
+
+          <label className="flex items-center justify-between bg-black/20 px-3 py-2 rounded-xl cursor-pointer">
             <span>立直后自动摸切（遇自摸/暗杠会暂停）</span>
             <input
               type="checkbox"

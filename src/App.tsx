@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GameController } from './engine/GameController';
 import type { TableSnapshot } from './engine/types';
-import { tileToLabel } from './engine/tileUtils';
+import { buildDoraSet, tileToLabel } from './engine/tileUtils';
 import {
   loadSettings,
   loadStats,
@@ -123,6 +123,11 @@ export function App() {
     controllerRef.current?.startNewGame(settings);
   };
 
+  const doraSet = useMemo(
+    () => buildDoraSet(snapshot?.baopai ?? []),
+    [snapshot?.baopai],
+  );
+
   // 计算当前需要展示的听牌提示
   const activeTenpaiWaits = useMemo(() => {
     if (!settings.showTenpaiHint || !pending) return [];
@@ -154,18 +159,20 @@ export function App() {
         onRestart={handleRestart}
       />
 
-      {/* 竖屏均分 4 行：下家 → 对家 → 上家 → 自家 */}
+      {/* 竖屏均分 4 行：上家 → 对家 → 下家 → 自家（出牌顺序自下而上） */}
       <main className="flex-1 min-h-0 grid grid-rows-4 safe-bottom">
         {snapshot.players.map((p) => (
           <PlayerRow
             key={p.id}
             player={p}
+            doraSet={doraSet}
             selectedIndex={p.isHuman ? selected?.index ?? null : null}
             canDiscardSet={p.isHuman ? canDiscardSet : undefined}
             canRiichiSet={p.isHuman ? canRiichiSet : undefined}
             riichiMode={p.isHuman ? riichiMode : false}
             isInteractiveTurn={p.isHuman ? isInteractiveTurn : false}
             humanXiangting={p.isHuman ? snapshot.humanXiangting : undefined}
+            showShanten={settings.showShanten}
             isFuriten={p.isHuman ? Boolean(pending?.isFuriten) : false}
             onTileTap={p.isHuman ? handleTileTap : undefined}
             onClearSelection={p.isHuman ? () => setSelected(null) : undefined}

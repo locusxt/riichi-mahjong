@@ -19,8 +19,8 @@ import type {
 import type { GameSettings } from '../utils/storage';
 import { formatPingjuReason, formatYakuName } from '../utils/yakuNames';
 
-/** 竖屏 4 行固定展示顺序（自上而下）：下家(1) -> 对家(2) -> 上家(3) -> 自家(0) */
-export const DISPLAY_PLAYER_ORDER = [1, 2, 3, 0] as const;
+/** 竖屏 4 行固定展示顺序（自上而下）：上家(3) -> 对家(2) -> 下家(1) -> 自家(0)，出牌顺序自下而上 */
+export const DISPLAY_PLAYER_ORDER = [3, 2, 1, 0] as const;
 
 const PLAYER_NAMES = ['自家', '下家', '对家', '上家'];
 

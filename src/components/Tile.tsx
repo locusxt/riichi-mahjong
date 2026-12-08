@@ -4,7 +4,7 @@ export interface TileProps {
   /** 标准牌编码: m0-m9, p0-p9, s0-s9, z1-z7, '_' 表示牌背 */
   code: string;
   /** 尺寸预设 */
-  size?: 'xs' | 'sm' | 'md' | 'hand';
+  size?: 'xxs' | 'xs' | 'sm' | 'discardSelf' | 'discard' | 'md' | 'hand';
   /** 横置（立直宣言牌或副露鸣牌） */
   rotated?: boolean;
   /** 选中上浮态 */
@@ -13,6 +13,8 @@ export interface TileProps {
   dimmed?: boolean;
   /** 场上最新打出的牌 */
   latest?: boolean;
+  /** 是否为宝牌（含赤宝牌），显示流光特效 */
+  isDora?: boolean;
   /** 可立直宣言牌高亮角标 */
   riichiCandidate?: boolean;
   /** 不可点击 */
@@ -372,15 +374,21 @@ function renderFace(code: string): React.ReactNode {
 }
 
 const SIZE_CLASSES: Record<NonNullable<TileProps['size']>, string> = {
-  xs: 'w-[17px] h-[24px]',
+  xxs: 'w-[12px] h-[17px]',
+  xs: 'w-[18px] h-[25px]',
   sm: 'w-[22px] h-[31px]',
+  discardSelf: 'w-[24px] h-[34px] sm:w-[27px] sm:h-[38px]',
+  discard: 'w-[27px] h-[38px] sm:w-[30px] sm:h-[42px]',
   md: 'w-[28px] h-[39px]',
-  hand: 'w-full aspect-[60/84] max-w-[36px]',
+  hand: 'w-full aspect-[60/84] max-w-[38px]',
 };
 
 const ROTATED_SIZE_CLASSES: Record<NonNullable<TileProps['size']>, string> = {
-  xs: 'w-[24px] h-[17px]',
+  xxs: 'w-[17px] h-[12px]',
+  xs: 'w-[25px] h-[18px]',
   sm: 'w-[31px] h-[22px]',
+  discardSelf: 'w-[34px] h-[24px] sm:w-[38px] sm:h-[27px]',
+  discard: 'w-[38px] h-[27px] sm:w-[42px] sm:h-[30px]',
   md: 'w-[39px] h-[28px]',
   hand: 'w-[36px] h-[26px]',
 };
@@ -393,12 +401,14 @@ export const Tile: React.FC<TileProps> = React.memo(
     selected = false,
     dimmed = false,
     latest = false,
+    isDora = false,
     riichiCandidate = false,
     disabled = false,
     onClick,
     className = '',
   }) => {
     const isBack = !code || code === '_';
+    const showDora = isDora && !isBack;
     const sizeCls = rotated ? ROTATED_SIZE_CLASSES[size] : SIZE_CLASSES[size];
 
     const InteractiveTag = onClick ? 'button' : 'div';
@@ -412,6 +422,7 @@ export const Tile: React.FC<TileProps> = React.memo(
           'relative inline-flex items-center justify-center shrink-0 rounded-[4px] transition-transform duration-150',
           sizeCls,
           selected ? '-translate-y-2.5 ring-2 ring-amber-400 shadow-lg shadow-amber-500/30 z-10' : '',
+          showDora && !selected ? 'dora-tile-ring' : '',
           latest ? 'tile-latest z-10' : '',
           dimmed ? 'opacity-65 saturate-75' : '',
           onClick && !disabled ? 'cursor-pointer active:scale-95' : 'cursor-default',
@@ -434,14 +445,41 @@ export const Tile: React.FC<TileProps> = React.memo(
             ) : (
               <>
                 {/* 牌背底厚 */}
-                <rect x="1" y="1" width="58" height="82" rx="7" fill="#d6c7a9" stroke="#78716c" strokeWidth="1.6" />
-                {/* 牌面象牙白 */}
-                <rect x="2.5" y="2" width="55" height="76" rx="6" fill="#fffdf7" />
+                <rect
+                  x="1"
+                  y="1"
+                  width="58"
+                  height="82"
+                  rx="7"
+                  fill={showDora ? '#f59e0b' : '#d6c7a9'}
+                  stroke={showDora ? '#b45309' : '#78716c'}
+                  strokeWidth={showDora ? '2' : '1.6'}
+                />
+                {/* 牌面象牙白（宝牌微带暖金底色） */}
+                <rect
+                  x="2.5"
+                  y="2"
+                  width="55"
+                  height="76"
+                  rx="6"
+                  fill={showDora ? '#fffbeb' : '#fffdf7'}
+                />
                 {renderFace(code)}
               </>
             )}
           </g>
         </svg>
+
+        {showDora && <span className="dora-shimmer" aria-hidden="true" />}
+
+        {showDora && size !== 'xxs' && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-0.5 -left-0.5 text-[8px] leading-none text-amber-500 drop-shadow-[0_0_2px_rgba(255,255,255,0.9)]"
+          >
+            ✦
+          </span>
+        )}
 
         {riichiCandidate && !disabled && (
           <span className="absolute -top-1 right-0.5 w-2 h-2 rounded-full bg-amber-400 ring-1 ring-stone-900" />

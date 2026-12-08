@@ -51,9 +51,14 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {/* 宝牌指示牌 */}
       <div className="flex items-center gap-0.5 shrink-0" title="宝牌指示牌">
-        <span className="text-[10px] text-emerald-300/70 mr-0.5 hidden sm:inline">宝牌</span>
+        <span className="text-[10px] text-amber-300/80 font-semibold mr-0.5 hidden sm:inline">指示</span>
         {doraSlots.map((code, idx) => (
-          <Tile key={idx} code={code} size="xs" />
+          <Tile
+            key={idx}
+            code={code}
+            size="xs"
+            className={code !== '_' ? 'ring-1 ring-amber-400/80' : ''}
+          />
         ))}
       </div>
 
